@@ -561,7 +561,7 @@ requires-dist = [
     { name = "mkdocs-macros-plugin", marker = "extra == 'doc'" },
     { name = "mkdocs-material", extras = ["imaging", "recommended"], marker = "extra == 'doc'" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'doc'" },
-    { name = "systemd" },
+    { name = "systemd", specifier = ">=0.17.1" },
 ]
 provides-extras = ["dev", "doc"]
 
