@@ -2,7 +2,7 @@
 import logging
 import os
 import sys
-from typing import final, override
+from typing import Any, Literal, TextIO, final, override
 from cysystemd.journal import JournaldLogHandler
 from nft_blackhole.exceptions import NftbError, ExitCode
 
@@ -20,26 +20,34 @@ class LogFormatter(logging.Formatter):
         logging.DEBUG:    cc.BB_CYAN
     }
 
-    def __init__(self, color, *args, **kwargs):
-        super(LogFormatter, self).__init__(*args, **kwargs)
-        self.color = color
+    def __init__(
+        self,
+        color_record: bool,
+        fmt: str | None = None,
+        datefmt: str | None = None,
+        style: Literal['%'] | Literal['{'] | Literal['$'] = '%', 
+        validate: bool = True,
+        defaults: dict[str, Any] | None = None  # pyright: ignore[reportExplicitAny]
+    ):
+        super(LogFormatter, self).__init__(fmt, datefmt, style, validate, defaults=defaults)
+        self.color_record = color_record
 
     @override
-    def format(self, record, *args, **kwargs):
-        if (self.color == True and record.levelno in self.COLOR_CODES):
+    def format(self, record: logging.LogRecord):
+        if (self.color_record == True and record.levelno in self.COLOR_CODES):
             record.color_on  = self.COLOR_CODES[record.levelno]
             record.color_off = cc.RESET
         else:
             record.color_on  = ""
             record.color_off = ""
-        return super(LogFormatter, self).format(record, *args, **kwargs)
+        return super(LogFormatter, self).format(record)
 
 
 # Setup logging
 def setup_logging(
-    console_log_output: str, console_log_level: str, console_log_color,
-    logfile_file, logfile_log_level, logfile_log_color,
-    log_line_template
+    console_log_output: str, console_log_level: str, color_console: bool,
+    logfile_file: str, logfile_log_level: str, color_logfile: bool,
+    log_line_template: str
     ):
 
     # Create logger
@@ -56,25 +64,27 @@ def setup_logging(
         logger.setLevel(logging.INFO)
 
     # Create console handler
+    _console_log_output: TextIO
     console_log_output = console_log_output.lower()
     if (console_log_output == "stdout"):
-        console_log_output: stdout = sys.stdout  # pyright: ignore[reportRedeclaration]
+        _console_log_output = sys.stdout
     elif (console_log_output == "stderr"):
-        console_log_output: stderr = sys.stderr
+        _console_log_output = sys.stderr
     else:
         print(f'Failed to set console output: invalid output: "{console_log_output}"')
-        return False
-    console_handler = logging.StreamHandler(console_log_output)
+        raise NftbError(ExitCode.EX_GENERAL, f"{e}")
+
+    console_handler = logging.StreamHandler(_console_log_output)
 
     # Set console log level
     try:
         console_handler.setLevel(console_log_level.upper()) # only accepts uppercase level names
     except:
         print(f'Failed to set console log level: invalid level: "{console_log_level}"')
-        return False
+        raise NftbError(ExitCode.EX_GENERAL, f"{e}")
 
     # Create and set formatter, add console handler to logger
-    console_formatter = LogFormatter(fmt=log_line_template, color=console_log_color, datefmt='%Y-%m-%d %H:%M:%S')
+    console_formatter = LogFormatter(color_console, fmt=log_line_template, datefmt='%Y-%m-%d %H:%M:%S')
     console_handler.setFormatter(console_formatter)
     logger.addHandler(console_handler)
 
@@ -83,17 +93,17 @@ def setup_logging(
         logfile_handler = logging.FileHandler(logfile_file)
     except Exception as exception:
         print("Failed to set up log file: %s" % str(exception))
-        return False
+        raise NftbError(ExitCode.EX_GENERAL, f"{e}")
 
     # Set log file log level
     try:
         logfile_handler.setLevel(logfile_log_level.upper()) # only accepts uppercase level names
     except:
-        print("Failed to set log file log level: invalid level: '%s'" % logfile_log_level)
-        return False
+        print(f"Failed to set log file log level: invalid level: {logfile_log_level}")
+        raise NftbError(ExitCode.EX_GENERAL, f"{e}")
 
     # Create and set formatter, add log file handler to logger
-    logfile_formatter = LogFormatter(fmt=log_line_template, color=logfile_log_color)
+    logfile_formatter = LogFormatter(fmt=log_line_template, color_record=color_logfile)
     logfile_handler.setFormatter(logfile_formatter)
     logger.addHandler(logfile_handler)
 
@@ -115,8 +125,8 @@ else:
 
     try:
         logger = setup_logging(
-            console_log_output="stdout", console_log_level=_console_log_level, console_log_color=True,
-            logfile_file=app_name + ".log", logfile_log_level="debug", logfile_log_color=False,
+            console_log_output="stdout", console_log_level=_console_log_level, color_console=True,
+            logfile_file=app_name + ".log", logfile_log_level="debug", color_logfile=False,
             log_line_template="%(color_on)s[%(asctime)s] [%(levelname)-8s] [%(module)s] [%(funcName)s] line %(lineno)d:  %(message)s%(color_off)s"
         )
     except Exception as e:
