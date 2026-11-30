@@ -19,7 +19,7 @@ from .logger import logger
 
 def start(config: Config):
     """Starting nft-blackhole"""
-    _ = logger.info('Starting nft-blackhole...')
+    logger.info('Starting nft-blackhole...')
 
     nft_template = config.jinja_env.get_template("nft-blackhole.j2")
     nft_conf = nft_template.render(
@@ -39,14 +39,14 @@ def start(config: Config):
 
     _ = fetch_all_lists(config)
     _ = config.apply_nft_sets()
-    _ = logger.info("NFT Sets applied. nft-blackhole complete!")
+    logger.info("NFT Sets applied. nft-blackhole complete!")
 
 
 def stop(config: Config):
     """Stopping nft-blackhole"""
-    _ = logger.info('Stopping nft-blackhole...')
+    logger.info('Stopping nft-blackhole...')
     if DEBUG_FLAG or config.dry_run:
-        _ = logger.debug(f'DEBUG_FLAG is {DEBUG_FLAG}. Stopping nft-blackhole...')
+        logger.debug(f'DEBUG_FLAG is {DEBUG_FLAG}. Stopping nft-blackhole...')
     else:
         _ = run(['nft', 'delete', 'table', 'inet', 'blackhole'], check=True)
 
@@ -58,7 +58,7 @@ def restart(config: Config):
 
 
 def reload(config: Config):
-    _ = logger.info("Re-loading nft-blackhole sets...")
+    logger.info("Re-loading nft-blackhole sets...")
 
     result = run(
         ['nft', 'list', 'chain', 'inet', 'blackhole', 'input'],
@@ -70,16 +70,16 @@ def reload(config: Config):
 
     _ = fetch_all_lists(config)
     _ = config.apply_nft_sets(reload=True)
-    _ = logger.info("NFT Sets applied. nft-blackhole complete!")
+    logger.info("NFT Sets applied. nft-blackhole complete!")
 
 
 def fetch_all_lists(config: Config) -> None:
     '''Fetch all whitelist, blacklist and country lists with validation'''
-    _ = logger.info("Fetching all lists...")
+    logger.info("Fetching all lists...")
 
     for address_list in config.active_address_lists:
         if address_list is not ABSENT:
-            _ = logger.debug(f'Loading IPs for {str(address_list.list_type)}')
+            logger.debug(f'Loading IPs for {str(address_list.list_type)}')
             ip_addr_count = address_list.load_ip_sources()
             _ = address_list.split_ip_versions(ip_addr_count)
 
@@ -127,18 +127,18 @@ def main():
         # package is not installed
         __version__ = '0.0.0'
 
-    _ = logger.info(f'RUNNING NFT-BLACKHOLE VERSION: {__version__}')
+    logger.info(f'RUNNING NFT-BLACKHOLE VERSION: {__version__}')
 
     args = parse_cmd()
     cmd: str = args.cmd
 
-    _ = logger.info(f'NFT_BLACKHOLE_DEBUG: {DEBUG_FLAG}')
+    logger.info(f'NFT_BLACKHOLE_DEBUG: {DEBUG_FLAG}')
 
 
     try:
         config = Config(args)
     except NftbError as e:
-        _ = logger.error(e)
+        logger.error(e)
         sys.exit(e.exit_code)
 
     if args.ignore_certs:

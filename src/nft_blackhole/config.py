@@ -87,7 +87,7 @@ class Config(object):
 
         _config: dict[str, Any] | Exception = Config._load_config()  # pyright: ignore[reportExplicitAny]
         self._dry_run = args.dry_run
-        _ = logger.debug(f'DRY RUN: {self._dry_run}')
+        logger.debug(f'DRY RUN: {self._dry_run}')
         self._configure(_config)  # pyright: ignore[reportArgumentType]
 
         self.jinja_env: Environment = Environment(
@@ -107,7 +107,7 @@ class Config(object):
 
     def apply_nft_sets(self, reload: bool = False):
         '''Create all nftables sets (whitelist, blacklist, country)'''
-        _ = logger.info("Applying NFT Sets...")
+        logger.info("Applying NFT Sets...")
         for address_list in self.active_address_lists:
             for ip_version in self.active_ip_versions:
                 set_name = f'{address_list.list_type}-{ip_version}'
@@ -515,7 +515,7 @@ class Config(object):
             msg = f"Error parsing TOML file: {cls.nft_blackhole_config}. Exiting..."
             raise NftbConfigError(msg)
         else:
-            _ = logger.info(f"Config loaded from {cls.nft_blackhole_config}")
+            logger.info(f"Config loaded from {cls.nft_blackhole_config}")
             return data
 
 
@@ -633,7 +633,7 @@ class AddressListBase(object):
                     response: HTTPResponse = urllib.request.urlopen(url, timeout=timeout)  # pyright: ignore[reportAny]
                 except HTTPError as exc:
                     if exc.code == 408 and attempt < max_retries - 1:
-                        _ = logger.warning(
+                        logger.warning(
                             f'Failed to fetch {url} on attempt {attempt+1}/{max_retries}. '
                             f'Retrying in {retry_delay}s. Error: {exc}'
                         )
@@ -665,8 +665,8 @@ class AddressListBase(object):
         _v_all_set_count = 0
 
         if DEBUG_FLAG:
-            _ = logger.debug(f'_v6_set contains {cc.BB_YELLOW}{len(_v6_set): >12,}{cc.BB_CYAN} IPs')
-            _ = logger.debug(f'_v4_set contains {cc.BB_YELLOW}{len(_v4_set): >12,}{cc.BB_CYAN} IPs')
+            logger.debug(f'_v6_set contains {cc.BB_YELLOW}{len(_v6_set): >12,}{cc.BB_CYAN} IPs')
+            logger.debug(f'_v4_set contains {cc.BB_YELLOW}{len(_v4_set): >12,}{cc.BB_CYAN} IPs')
 
         resolved_ips_count = len(self.resolved_ips)
 
@@ -681,20 +681,20 @@ class AddressListBase(object):
             if DEBUG_FLAG:
                 _v6_set_len = len(_v6_set)
                 _v_all_set_count += _v6_set_len
-                _ = logger.debug(f'{cc.LIGHT_GRAY}_v6_set{cc.BB_CYAN} NOW contains {cc.BB_YELLOW}{_v6_set_len: >8,}{cc.BB_CYAN} IPs')
+                logger.debug(f'{cc.LIGHT_GRAY}_v6_set{cc.BB_CYAN} NOW contains {cc.BB_YELLOW}{_v6_set_len: >8,}{cc.BB_CYAN} IPs')
             self.nft_sets['v6'] = _v6_set
         if _v4_set:
             if DEBUG_FLAG:
                 _v4_set_len = len(_v4_set)
                 _v_all_set_count += _v4_set_len
-                _ = logger.debug(f'{cc.LIGHT_GRAY}_v4_set{cc.BB_CYAN} NOW contains {cc.BB_YELLOW}{_v4_set_len: >8,}{cc.BB_CYAN} IPs')
+                logger.debug(f'{cc.LIGHT_GRAY}_v4_set{cc.BB_CYAN} NOW contains {cc.BB_YELLOW}{_v4_set_len: >8,}{cc.BB_CYAN} IPs')
             self.nft_sets['v4'] = _v4_set
 
         if DEBUG_FLAG:
             if ip_addr_count and resolved_ips_count != ip_addr_count:
-                _ = logger.error(f'resolved_ips_count: {resolved_ips_count} | ip_addr_count: {ip_addr_count}')
+                logger.error(f'resolved_ips_count: {resolved_ips_count} | ip_addr_count: {ip_addr_count}')
 
-            _ = logger.debug(f'{cc.BB_GREEN}DUPES Percentage: {1 - (_v_all_set_count / ip_addr_count) if ip_addr_count is not None else 0:.2%}{cc.BB_CYAN}')
+            logger.debug(f'{cc.BB_GREEN}DUPES Percentage: {1 - (_v_all_set_count / ip_addr_count) if ip_addr_count is not None else 0:.2%}{cc.BB_CYAN}')
 
 class AddressList(AddressListBase):
     """docstring for IPVersion"""
@@ -743,16 +743,16 @@ class AddressList(AddressListBase):
                     with open(file_path, 'r') as f:
                         _ = self.resolved_ips.extend(f.readlines())
                 except OSError:
-                    _ = logger.error(f'Failed to read local file {file_path}')
+                    logger.error(f'Failed to read local file {file_path}')
                     continue
                 else:
                     if DEBUG_FLAG:
-                        _ = logger.debug(f'Loaded {len(self.resolved_ips)} IPs from {file_path}')
+                        logger.debug(f'Loaded {len(self.resolved_ips)} IPs from {file_path}')
 
         if not skip_urls and self.urls is not ABSENT:
             downloaded_count = self.get_urls()
             if DEBUG_FLAG:
-                _ = logger.debug(f'Downloaded {cc.BB_YELLOW}{downloaded_count: ,}{cc.BB_CYAN} IPs for {self.list_type}')
+                logger.debug(f'Downloaded {cc.BB_YELLOW}{downloaded_count: ,}{cc.BB_CYAN} IPs for {self.list_type}')
             return downloaded_count
         else:
             return None
@@ -825,7 +825,7 @@ class CountryAddressList(AddressList):
         self._active_ip_versions: list[str] = active_ip_versions
 
         if self._country_exclude_ports is not ABSENT and self._country_exclude_ports != []:
-            _ = logger.debug(f'self._country_exclude_ports: {self.country_exclude_ports}')
+            logger.debug(f'self._country_exclude_ports: {self.country_exclude_ports}')
             self._country_exclude_ports_rule = Template(
                 self.country_exclude_ports_template
             ).substitute(
@@ -906,25 +906,25 @@ class CountryAddressList(AddressList):
                     raise
                 url: str = Template(url_string).substitute(country_code=country_code, ip_ver=ip_ver)
                 if DEBUG_FLAG:
-                    _ = logger.debug(f'url for country list download: {url}')
+                    logger.debug(f'url for country list download: {url}')
                 self.urls.append(url)
                 count += 1
 
         if DEBUG_FLAG:
-            _ = logger.debug(f'Adding {count} country_urls')
+            logger.debug(f'Adding {count} country_urls')
 
     @override
     def load_ip_sources(self, skip_urls: bool = True) -> int | None:
-        _ = logger.debug('Running super().load_ip_sources(skip_urls=True)')
+        logger.debug('Running super().load_ip_sources(skip_urls=True)')
         _ = super().load_ip_sources(skip_urls=skip_urls)
 
-        _ = logger.debug('Getting Country IPs...')
+        logger.debug('Getting Country IPs...')
         self.get_country_ips()
 
-        _ = logger.debug('Getting URLs...')
+        logger.debug('Getting URLs...')
         ip_addr_count = self.get_urls()
 
-        _ = logger.debug(f'Downloaded {cc.BB_YELLOW}{ip_addr_count: ,}{cc.BB_CYAN} IPs for {self.list_type}')
+        logger.debug(f'Downloaded {cc.BB_YELLOW}{ip_addr_count: ,}{cc.BB_CYAN} IPs for {self.list_type}')
 
         return ip_addr_count
 
