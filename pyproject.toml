@@ -36,7 +36,7 @@ doc = [
 ]
 
 [project.scripts]
-nft-blackhole = "nft_blackhole.nft_blackhole:main"
+nft-blackhole = "nft_blackhole.__main__:main"
 
 [project.urls]
 repository = "https://gitlab.com/brianfarrell/nft-blackhole/"
