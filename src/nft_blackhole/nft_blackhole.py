@@ -37,8 +37,8 @@ def start(config: Config):
     else:
         _ = run(['nft', '-f', '-'], input=nft_conf.encode(), check=True)
 
-    _ = fetch_all_lists(config)
-    _ = config.apply_nft_sets()
+    fetch_all_lists(config)
+    config.apply_nft_sets()
     logger.info("NFT Sets applied. nft-blackhole complete!")
 
 
@@ -68,8 +68,8 @@ def reload(config: Config):
     if result.returncode != 0:
         start(config=config)
 
-    _ = fetch_all_lists(config)
-    _ = config.apply_nft_sets(reload=True)
+    fetch_all_lists(config)
+    config.apply_nft_sets(reload=True)
     logger.info("NFT Sets applied. nft-blackhole complete!")
 
 
@@ -81,7 +81,7 @@ def fetch_all_lists(config: Config) -> None:
         if address_list is not ABSENT:
             logger.debug(f'Loading IPs for {str(address_list.list_type)}')
             ip_addr_count = address_list.load_ip_sources()
-            _ = address_list.split_ip_versions(ip_addr_count)
+            address_list.split_ip_versions(ip_addr_count)
 
 
 def parse_cmd() -> NftbArgs:
