@@ -10,9 +10,8 @@ from subprocess import DEVNULL, run
 import sys
 import urllib.request
 
-from . import ABSENT, DEBUG_FLAG, NftbArgs
+from . import DEBUG_FLAG, NftbArgs
 from .config import Config
-from .debug import save_debug_file
 from .exceptions import NftbError
 from .logger import logger
 
@@ -20,24 +19,8 @@ from .logger import logger
 def start(config: Config):
     """Starting nft-blackhole"""
     logger.info('Starting nft-blackhole...')
-
-    nft_template = config.jinja_env.get_template("nft-blackhole.j2")
-    nft_conf = nft_template.render(
-        priority=config.priority,
-        default_policy=config.default_policy,
-        block_policy=config.block_policy,
-        country_exclude_ports_rule=config.country_address_list.country_exclude_ports_rule,
-        country_policy=config.country_address_list.country_policy,
-        chain_output=config.chain_output,
-        chain_forward=config.chain_forward
-    )
-
-    if DEBUG_FLAG or config.dry_run:
-        save_debug_file('nft_conf.conf', nft_conf)
-    else:
-        _ = run(['nft', '-f', '-'], input=nft_conf.encode(), check=True)
-
-    fetch_all_lists(config)
+    config.set_nft_conf()
+    config.fetch_all_lists()
     config.apply_nft_sets()
     logger.info("NFT Sets applied. nft-blackhole complete!")
 
@@ -65,23 +48,13 @@ def reload(config: Config):
         stdout=DEVNULL, stderr=DEVNULL, check=False
     )
 
-    if result.returncode != 0:
+    if result.returncode == 0:
+        config.fetch_all_lists()
+        config.apply_nft_sets(reload=True)
+    else:
         start(config=config)
 
-    fetch_all_lists(config)
-    config.apply_nft_sets(reload=True)
     logger.info("NFT Sets applied. nft-blackhole complete!")
-
-
-def fetch_all_lists(config: Config) -> None:
-    '''Fetch all whitelist, blacklist and country lists with validation'''
-    logger.info("Fetching all lists...")
-
-    for address_list in config.active_address_lists:
-        if address_list is not ABSENT:
-            logger.debug(f'Loading IPs for {str(address_list.list_type)}')
-            ip_addr_count = address_list.load_ip_sources()
-            address_list.split_ip_versions(ip_addr_count)
 
 
 def parse_cmd() -> NftbArgs:

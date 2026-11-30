@@ -105,28 +105,6 @@ class Config(object):
     def active_address_lists(cls, value: list[AddressList | CountryAddressList | Absent]) -> None:
         cls._active_address_lists = value
 
-    def apply_nft_sets(self, reload: bool = False):
-        '''Create all nftables sets (whitelist, blacklist, country)'''
-        logger.info("Applying NFT Sets...")
-        for address_list in self.active_address_lists:
-            for ip_version in self.active_ip_versions:
-                set_name = f'{address_list.list_type}-{ip_version}'
-                ip_list = address_list.nft_sets.get(ip_version)
-                if ip_list:
-                    set_list = ', '.join(ip_list)
-                    nft_set = (
-                        Template(self.nft_set_template).substitute(
-                            ip_ver=f'ip{ip_version}', set_name=set_name, ip_list=set_list
-                        )
-                    )
-                    if not DEBUG_FLAG:
-                        if reload:
-                            _ = run(['nft', 'flush', 'set', 'inet', 'blackhole', set_name], check=False)
-                        if ip_list:
-                            _ = run(['nft', '-f', '-'], input=nft_set.encode(), check=True)
-                    else:
-                        save_debug_file(f'nft_set_{ip_version}', nft_set)
-
     @property
     def active_ip_versions(self) -> list[str]:
         return self._active_ip_versions
@@ -518,6 +496,54 @@ class Config(object):
             logger.info(f"Config loaded from {cls.nft_blackhole_config}")
             return data
 
+    def apply_nft_sets(self, reload: bool = False):
+        '''Create all nftables sets (whitelist, blacklist, country)'''
+        logger.info("Applying NFT Sets...")
+        for address_list in self.active_address_lists:
+            for ip_version in self.active_ip_versions:
+                set_name = f'{address_list.list_type}-{ip_version}'
+                ip_list = address_list.nft_sets.get(ip_version)
+                if ip_list:
+                    set_list = ', '.join(ip_list)
+                    nft_set = (
+                        Template(self.nft_set_template).substitute(
+                            ip_ver=f'ip{ip_version}', set_name=set_name, ip_list=set_list
+                        )
+                    )
+                    if not DEBUG_FLAG:
+                        if reload:
+                            _ = run(['nft', 'flush', 'set', 'inet', 'blackhole', set_name], check=False)
+                        if ip_list:
+                            _ = run(['nft', '-f', '-'], input=nft_set.encode(), check=True)
+                    else:
+                        save_debug_file(f'nft_set_{ip_version}', nft_set)
+
+    def fetch_all_lists(self) -> None:
+        '''Fetch all whitelist, blacklist and country lists with validation'''
+        logger.info("Fetching all lists...")
+
+        for address_list in self.active_address_lists:
+            if address_list is not ABSENT:
+                logger.debug(f'Loading IPs for {str(address_list.list_type)}')
+                ip_addr_count = address_list.load_ip_sources()
+                address_list.split_ip_versions(ip_addr_count)
+
+    def set_nft_conf(self):
+        nft_template = self.jinja_env.get_template("nft-blackhole.j2")
+        nft_conf = nft_template.render(
+            priority=self.priority,
+            default_policy=self.default_policy,
+            block_policy=self.block_policy,
+            country_exclude_ports_rule=self.country_address_list.country_exclude_ports_rule,
+            country_policy=self.country_address_list.country_policy,
+            chain_output=self.chain_output,
+            chain_forward=self.chain_forward
+        )
+
+        if DEBUG_FLAG or self.dry_run:
+            save_debug_file('nft_conf.conf', nft_conf)
+        else:
+            _ = run(['nft', '-f', '-'], input=nft_conf.encode(), check=True)
 
     @override
     def __str__(self):
