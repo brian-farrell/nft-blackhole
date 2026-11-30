@@ -9,11 +9,11 @@ authors = [
     {name = "Brian Farrell", email = "brian.farrell@me.com"}
 ]
 readme = {file = "README.md", content-type = "text/markdown"}
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 
 dependencies = [
     # Python systemd wrapper using Cython.
-    "cysystemd>=2.0.5",
+    "systemd>=0.17.1",
     # A very fast and expressive template engine.
     "jinja2>=3.1.6",
 ]
