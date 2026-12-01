@@ -53,5 +53,3 @@ version_scheme = "python-simplified-semver"
 include = ["src"]
 exclude = ["**/reference","src/nft_blackhole/nft_blackhole:logger*"]
 reportImplicitStringConcatenation = false
-venvPath = "."
-venv = ".venv"
