@@ -29,7 +29,7 @@ def stop(config: Config):
     """Stopping nft-blackhole"""
     logger.info('Stopping nft-blackhole...')
     if DEBUG_FLAG or config.dry_run:
-        logger.debug(f'DEBUG_FLAG is {DEBUG_FLAG}. Stopping nft-blackhole...')
+        logger.debug(f'DEBUG_FLAG is {DEBUG_FLAG}. --dry-run is {config.dry_run}. Stopping nft-blackhole...')
     else:
         _ = run(['nft', 'delete', 'table', 'inet', 'blackhole'], check=True)
 
